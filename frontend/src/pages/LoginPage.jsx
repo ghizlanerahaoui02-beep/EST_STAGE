@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
+import AuthShell from '../components/AuthShell.jsx'
 
 function LoginPage() {
   const [email, setEmail] = useState('')
@@ -33,8 +34,7 @@ function LoginPage() {
   }
 
   return (
-    <div className="login-page">
-      <div className="login-card">
+    <AuthShell>
         <h1>Connexion</h1>
         <p>Connectez-vous pour accéder à la plateforme EST Stage.</p>
 
@@ -69,8 +69,8 @@ function LoginPage() {
             {loading ? 'Connexion...' : 'Se connecter'}
           </button>
         </form>
-      </div>
-    </div>
+        <p className="auth-switch">Pas encore de compte ? <Link to="/inscription">Créer un compte</Link></p>
+    </AuthShell>
   )
 }
 

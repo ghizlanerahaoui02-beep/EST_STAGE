@@ -9,13 +9,16 @@ import OfferDetailPage from './pages/OfferDetailPage.jsx'
 import StudentProfilePage from './pages/StudentProfilePage.jsx'
 import CandidaturesPage from './pages/CandidaturesPage.jsx'
 import StagesPage from './pages/StagesPage.jsx'
+import RegisterPage from './pages/RegisterPage.jsx'
 import './App.css'
+import './theme.css'
 
 function App() {
   return (
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/inscription" element={<RegisterPage />} />
         <Route
           path="/*"
           element={
