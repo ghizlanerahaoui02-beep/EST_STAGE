@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -103,5 +103,5 @@ jobs:
           exit 1
 
       - name: Run PHPUnit tests
-        working-directory: frontend/backend
+        working-directory: tests/backend
         run: phpunit --configuration phpunit.xml

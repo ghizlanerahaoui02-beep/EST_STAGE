@@ -1,8 +1,8 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="tests/bootstrap.php" colors="true" stopOnFailure="false">
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="src/bootstrap.php" colors="true" stopOnFailure="false">
   <testsuites>
     <testsuite name="EST Stage Backend">
-      <directory>tests</directory>
+      <directory>src</directory>
     </testsuite>
   </testsuites>
   <php>

@@ -1,4 +1,4 @@
-﻿# Déploiement EST-Stage
+# Déploiement EST-Stage
 
 Ce document décrit une mise en production type (frontend React + API PHP + MySQL).
 Aucun déploiement automatique n'est effectué par le dépôt.
@@ -39,10 +39,10 @@ mysql -u <user> -p < database/seed.sql
 Copier l'exemple et renseigner les valeurs réelles sur le serveur :
 
 ```bash
-cp frontend/backend/.env.example frontend/backend/.env
+cp backend/.env.example backend/.env
 ```
 
-Variables à définir (`frontend/backend/.env`) :
+Variables à définir (`backend/.env`) :
 
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` : accès MySQL
 - `FRONTEND_ORIGIN` : origine exacte du frontend autorisée par CORS (ex. `https://stage.example.com`)
@@ -79,7 +79,7 @@ Le build statique est généré dans `frontend/dist/`.
 ### Option A (recommandée) : même domaine
 
 - Servir `frontend/dist/` comme racine web.
-- Exposer le backend PHP sous `/api` pointant vers `frontend/backend/api/`.
+- Exposer le backend PHP sous `/api` pointant vers `backend/api/`.
 - Exemple Nginx (à adapter) :
 
 ```nginx
@@ -94,7 +94,7 @@ server {
     }
 
     location /api/ {
-        alias /var/www/EST_STAGE/frontend/backend/api/;
+        alias /var/www/EST_STAGE/backend/api/;
         index index.php;
         try_files $uri $uri/ /index.php?$query_string;
         location ~ \.php$ {
@@ -111,7 +111,7 @@ Dans ce cas : `VITE_API_BASE_URL=/api` et `FRONTEND_ORIGIN=https://stage.example
 ### Option B : frontend et API sur domaines séparés
 
 - Servir `frontend/dist/` sur le domaine frontend.
-- Servir `frontend/backend/api/` sur le domaine API.
+- Servir `backend/api/` sur le domaine API.
 - Mettre `VITE_API_BASE_URL=https://api.example.com` et `FRONTEND_ORIGIN=https://front.example.com`.
 - Activer HTTPS sur les deux domaines (cookies de session avec `Secure`).
 
@@ -132,11 +132,11 @@ Un script de sauvegarde est fourni :
 Exemples :
 
 ```bash
-ENV_FILE=frontend/backend/.env BACKUP_DIR=/var/backups/est-stage ./scripts/backup-mysql.sh
+ENV_FILE=backend/.env BACKUP_DIR=/var/backups/est-stage ./scripts/backup-mysql.sh
 ```
 
 ```powershell
-./scripts/backup-mysql.ps1 -EnvFile frontend/backend/.env
+./scripts/backup-mysql.ps1 -EnvFile backend/.env
 ```
 
 Recommandation : planifier une exécution quotidienne (cron / Planificateur de tâches) et tester la restauration régulièrement.
