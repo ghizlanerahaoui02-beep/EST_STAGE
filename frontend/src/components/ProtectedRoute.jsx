@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 
-function ProtectedRoute({ children, role }) {
+function ProtectedRoute({ children, roles }) {
   const { user, ready } = useAuth()
   const location = useLocation()
 
@@ -13,11 +13,11 @@ function ProtectedRoute({ children, role }) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 
-  if (role && user.role !== role) {
+  if (roles && !roles.includes(user.role)) {
     return (
       <div className="main-content">
         <div className="status-banner status-error">
-          Accès refusé. Cette page est réservée au rôle administrateur.
+          Accès refusé. Vous n&apos;avez pas les droits nécessaires.
         </div>
       </div>
     )
