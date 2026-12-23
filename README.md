@@ -1,4 +1,4 @@
-﻿# EST_STAGE
+# EST_STAGE
 
 Plateforme de gestion des stages pour l'EST.
 
@@ -7,7 +7,8 @@ Plateforme de gestion des stages pour l'EST.
 - `frontend/` : application React (Vite, JSX).
 - `frontend/src/services/` : client API unique (`apiClient.js`) et services métier.
 - `frontend/backend/` : API PHP (endpoints auth/offres/candidatures/stages/admin).
-- `frontend/backend/database/schema.sql` : schéma MySQL de référence (tables existantes ciblées).
+- `database/` : scripts MySQL (`schema.sql`, `seed.sql`) pour créer la base du projet.
+- `frontend/backend/database/schema.sql` : copie de référence du schéma.
 - `.github/workflows/ci.yml` : CI (lint/build frontend, vérification syntaxe PHP).
 
 ## Configuration
@@ -26,6 +27,22 @@ Variables principales :
 - `VITE_API_BASE_URL` : URL de base de l'API (ex. `/api` en dev via proxy Vite).
 - `DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASS` : connexion MySQL.
 - `FRONTEND_ORIGIN` : origine frontend autorisée pour CORS (ex. `http://localhost:5173`).
+
+## Base de données
+
+Créer la base et les tables MySQL :
+
+```bash
+mysql -u root -p < database/schema.sql
+```
+
+Charger les données de démonstration (optionnel) :
+
+```bash
+mysql -u root -p < database/seed.sql
+```
+
+Voir `database/README.md` pour les détails (comptes de démo, génération de hash mot de passe).
 
 ## Démarrage frontend
 

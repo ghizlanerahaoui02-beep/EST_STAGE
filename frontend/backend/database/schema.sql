@@ -1,5 +1,5 @@
--- Schéma minimal EST-Stage (référence pour l'intégration ES-17)
--- À adapter au schéma réel si celui-ci existe déjà.
+-- Schéma minimal EST-Stage (référence pour l'intégration)
+-- Source principale : database/schema.sql (racine du dépôt)
 
 CREATE TABLE IF NOT EXISTS Utilisateur (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -58,7 +58,3 @@ CREATE TABLE IF NOT EXISTS Stage (
   date_fin DATE NULL,
   CONSTRAINT fk_stage_candidature FOREIGN KEY (candidature_id) REFERENCES Candidature(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Compte admin initial (remplacer le hash par un hash généré avec password_hash en PHP).
--- INSERT INTO Utilisateur (nom, prenom, email, mot_de_passe, role, statut)
--- VALUES ('Admin', 'EST', 'admin@est.ma', '$2y$10$REMPLACER_PAR_HASH_GENERE', 'admin', 'actif');
