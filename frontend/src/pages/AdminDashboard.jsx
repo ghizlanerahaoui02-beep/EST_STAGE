@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  getOffers,
-  getUsers,
-  isUsingMockData,
-  updateOfferStatus,
-  updateUserStatus,
-} from '../services/adminService.js'
+import { getUsers, updateUserStatus } from '../services/usersService.js'
+import { getOffers, updateOfferStatus } from '../services/offersService.js'
 
 function formatDate(value) {
   if (!value) return '-'
@@ -47,23 +42,15 @@ function AdminDashboard() {
   const [offers, setOffers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [usingMock, setUsingMock] = useState(false)
   const [actionKey, setActionKey] = useState('')
 
   const loadData = useCallback(async () => {
     setLoading(true)
     setError('')
-    setNotice('')
     try {
       const [usersResult, offersResult] = await Promise.all([getUsers(), getOffers()])
-      setUsers(Array.isArray(usersResult.data) ? usersResult.data : [])
-      setOffers(Array.isArray(offersResult.data) ? offersResult.data : [])
-      const mock = usersResult.source === 'mock' || offersResult.source === 'mock' || isUsingMockData()
-      setUsingMock(mock)
-      if (mock) {
-        setNotice("API indisponible : affichage de données fictives locales (service adminService.js).")
-      }
+      setUsers(Array.isArray(usersResult?.data) ? usersResult.data : [])
+      setOffers(Array.isArray(offersResult?.data) ? offersResult.data : [])
     } catch (err) {
       setError(err.message || 'Impossible de charger les données.')
     } finally {
@@ -93,9 +80,8 @@ function AdminDashboard() {
     setError('')
     try {
       const result = await updateUserStatus(user.id, nextStatus)
-      const updated = result.data || { ...user, statut: nextStatus }
+      const updated = result?.data || { ...user, statut: nextStatus }
       setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, ...updated } : u)))
-      setUsingMock((prev) => prev || result.source === 'mock')
     } catch (err) {
       setError(err.message || "Impossible de mettre à jour l'utilisateur.")
     } finally {
@@ -109,9 +95,8 @@ function AdminDashboard() {
     setError('')
     try {
       const result = await updateOfferStatus(offer.id, nextStatus)
-      const updated = result.data || { ...offer, statut: nextStatus }
+      const updated = result?.data || { ...offer, statut: nextStatus }
       setOffers((prev) => prev.map((o) => (o.id === offer.id ? { ...o, ...updated } : o)))
-      setUsingMock((prev) => prev || result.source === 'mock')
     } catch (err) {
       setError(err.message || "Impossible de mettre à jour l'offre.")
     } finally {
@@ -123,7 +108,7 @@ function AdminDashboard() {
     <div>
       <div className="page-header">
         <div>
-          <h2>Tableau de bord administrateur</h2>
+          <h2>Administration</h2>
           <p>Gérez les utilisateurs et validez les offres de stage.</p>
         </div>
         <button type="button" className="btn btn-secondary" onClick={loadData} disabled={loading}>
@@ -131,7 +116,6 @@ function AdminDashboard() {
         </button>
       </div>
 
-      {notice ? <div className="status-banner status-info">{notice}</div> : null}
       {error ? <div className="status-banner status-error">{error}</div> : null}
 
       <div className="stats-grid">
@@ -247,7 +231,7 @@ function AdminDashboard() {
                       </td>
                       <td>{offer.entreprise || '-'}</td>
                       <td>{offer.lieu || '-'}</td>
-                      <td>{formatDate(offer.dateDepot)}</td>
+                      <td>{formatDate(offer.date_depot || offer.dateDepot)}</td>
                       <td>
                         <span className={offerStatusBadge(offer.statut)}>
                           {offerStatusLabel(offer.statut)}
@@ -280,11 +264,6 @@ function AdminDashboard() {
             </table>
           </div>
         )}
-        {usingMock ? (
-          <p className="inline-note">
-            Source actuelle : données fictives. Les actions sont simulées localement jusqu&apos;à la disponibilité des routes API.
-          </p>
-        ) : null}
       </section>
     </div>
   )

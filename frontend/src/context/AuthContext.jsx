@@ -1,38 +1,43 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AuthContext } from './authContext.js'
-
-const STORAGE_KEY = 'est_stage_auth'
+import * as authService from '../services/authService.js'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
 
-  useEffect(() => {
+  const refreshUser = useCallback(async () => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        const parsed = JSON.parse(raw)
-        if (parsed && parsed.user) setUser(parsed.user)
-      }
+      const result = await authService.getCurrentUser()
+      setUser(result?.user || null)
     } catch {
-      localStorage.removeItem(STORAGE_KEY)
+      setUser(null)
     } finally {
       setReady(true)
     }
   }, [])
 
-  function loginUser(session) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    setUser(session.user)
+  useEffect(() => {
+    refreshUser()
+  }, [refreshUser])
+
+  async function login(credentials) {
+    const result = await authService.login(credentials)
+    const nextUser = result?.user || null
+    setUser(nextUser)
+    return nextUser
   }
 
-  function logout() {
-    localStorage.removeItem(STORAGE_KEY)
-    setUser(null)
+  async function logout() {
+    try {
+      await authService.logout()
+    } finally {
+      setUser(null)
+    }
   }
 
   return (
-    <AuthContext.Provider value={{ user, ready, loginUser, logout }}>
+    <AuthContext.Provider value={{ user, ready, login, logout, refreshUser }}>
       {children}
     </AuthContext.Provider>
   )

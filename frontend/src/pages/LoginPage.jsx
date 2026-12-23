@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
-import { login } from '../services/adminService.js'
 
 function LoginPage() {
-  const [email, setEmail] = useState('admin@est.ma')
-  const [password, setPassword] = useState('admin')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const { loginUser } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
-  const from = location.state?.from?.pathname || '/admin'
+  const from = location.state?.from?.pathname
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -20,12 +19,12 @@ function LoginPage() {
     setLoading(true)
 
     try {
-      const result = await login({ email, password })
-      if (!result.data?.user || result.data.user.role !== 'admin') {
-        throw new Error('Accès réservé aux administrateurs.')
+      const user = await login({ email, password })
+      if (!user) {
+        throw new Error('Réponse de connexion invalide.')
       }
-      loginUser(result.data)
-      navigate(from, { replace: true })
+      const destination = from || (user.role === 'admin' ? '/admin' : '/offres')
+      navigate(destination, { replace: true })
     } catch (err) {
       setError(err.message || 'Connexion impossible.')
     } finally {
@@ -36,8 +35,8 @@ function LoginPage() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <h1>Connexion administrateur</h1>
-        <p>Connectez-vous pour gérer les utilisateurs et les offres de stage.</p>
+        <h1>Connexion</h1>
+        <p>Connectez-vous pour accéder à la plateforme EST Stage.</p>
 
         {error ? <div className="status-banner status-error">{error}</div> : null}
 
@@ -70,10 +69,6 @@ function LoginPage() {
             {loading ? 'Connexion...' : 'Se connecter'}
           </button>
         </form>
-
-        <p className="form-hint">
-          Mode démo (sans API) : <code>admin@est.ma</code> / <code>admin</code>
-        </p>
       </div>
     </div>
   )
