@@ -1,9 +1,8 @@
-﻿#!/usr/bin/env bash
 # Sauvegarde MySQL pour EST-Stage.
 # Usage:
 #   DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=est_stage DB_USER=root DB_PASS=secret ./scripts/backup-mysql.sh
 # Ou avec un fichier d'environnement (non versionné):
-#   ENV_FILE=frontend/backend/.env ./scripts/backup-mysql.sh
+#   ENV_FILE=backend/.env ./scripts/backup-mysql.sh
 
 set -euo pipefail
 

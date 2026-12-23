@@ -1,8 +1,8 @@
-﻿# Sauvegarde MySQL pour EST-Stage (PowerShell).
+# Sauvegarde MySQL pour EST-Stage (PowerShell).
 # Usage:
 #   $env:DB_HOST='127.0.0.1'; $env:DB_NAME='est_stage'; $env:DB_USER='root'; $env:DB_PASS='secret'; ./scripts/backup-mysql.ps1
 # Ou avec un fichier d'environnement (non versionné):
-#   ./scripts/backup-mysql.ps1 -EnvFile frontend/backend/.env
+#   ./scripts/backup-mysql.ps1 -EnvFile backend/.env
 
 param(
   [string]$EnvFile = ""

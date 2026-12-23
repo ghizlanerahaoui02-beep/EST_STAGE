@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $host = getenv('TEST_API_HOST') ?: '127.0.0.1';
 $port = (int) (getenv('TEST_API_PORT') ?: 8010);
-$docRoot = realpath(__DIR__ . '/..'); // frontend/backend
+$docRoot = realpath(__DIR__ . '/../../../backend'); // tests/backend/src -> backend
 $phpBin = getenv('PHP_BIN') ?: (PHP_BINARY ?: 'php');
 
 $descriptorSpec = [
