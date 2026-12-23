@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 function AuthShell({ children }) {
   return (
     <div className="auth">
@@ -12,7 +13,12 @@ function AuthShell({ children }) {
         </ul>
       </section>
       <main className="auth-form">
-        <div className="login-card">{children}</div>
+        <div className="login-card">
+  {children}
+  <p className="auth-switch">
+    <Link to="/offres">Voir les offres sans compte</Link>
+  </p>
+</div>
       </main>
     </div>
   )
