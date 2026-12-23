@@ -252,9 +252,14 @@ function OffersPage() {
                       <td>{formatDate(offer.date_depot)}</td>
                       <td><span className={statusBadge(offer.statut)}>{statusLabel(offer.statut)}</span></td>
                       <td>
-                        <Link to={`/offres/${offer.id}`} className="btn btn-sm btn-primary">
-                          Voir l&apos;offre
-                        </Link>
+                        <div className="table-actions">
+                          <Link to={`/offres/${offer.id}`} className="btn btn-sm btn-primary">
+                            Voir l&apos;offre
+                          </Link>
+                          {user?.role === 'etudiant' && offer.deja_postule ? (
+                            <span className="badge badge-success">Déjà postulé</span>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
                   ))}

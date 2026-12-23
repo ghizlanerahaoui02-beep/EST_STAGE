@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 import { getOffer } from '../services/offersService.js'
+import { createCandidature } from '../services/candidaturesService.js'
+
+const MAX_CV_SIZE = 2 * 1024 * 1024 // 2 Mo
 
 function formatDate(value) {
   if (!value) return '-'
@@ -22,12 +25,37 @@ function statusBadge(status) {
   return 'badge badge-muted'
 }
 
+function validateCvFile(file) {
+  if (!file) {
+    return 'Veuillez joindre votre CV au format PDF.'
+  }
+  const isPdfName = file.name.toLowerCase().endsWith('.pdf')
+  const isPdfType = !file.type || file.type === 'application/pdf'
+  if (!isPdfName || !isPdfType) {
+    return 'Le CV doit être un fichier PDF.'
+  }
+  if (file.size === 0) {
+    return 'Le fichier CV est vide.'
+  }
+  if (file.size > MAX_CV_SIZE) {
+    return 'Le CV ne doit pas dépasser 2 Mo.'
+  }
+  return ''
+}
+
 function OfferDetailPage() {
   const { id } = useParams()
   const { user } = useAuth()
   const [offer, setOffer] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+
+  const [cvFile, setCvFile] = useState(null)
+  const [applied, setApplied] = useState(false)
+  const [applying, setApplying] = useState(false)
+  const [applyError, setApplyError] = useState('')
+  const [success, setSuccess] = useState('')
+  const fileInputRef = useRef(null)
 
   useEffect(() => {
     let cancelled = false
@@ -38,7 +66,9 @@ function OfferDetailPage() {
       try {
         const result = await getOffer(id)
         if (!cancelled) {
-          setOffer(result?.data || null)
+          const data = result?.data || null
+          setOffer(data)
+          setApplied(Boolean(data?.deja_postule))
         }
       } catch (err) {
         if (!cancelled) {
@@ -57,6 +87,50 @@ function OfferDetailPage() {
       cancelled = true
     }
   }, [id])
+
+  function handleCvChange(e) {
+    const file = e.target.files?.[0] || null
+    setCvFile(file)
+    setApplyError('')
+  }
+
+  async function handleApply(e) {
+    e.preventDefault()
+    setApplyError('')
+    setSuccess('')
+
+    const validationError = validateCvFile(cvFile)
+    if (validationError) {
+      setApplyError(validationError)
+      return
+    }
+
+    setApplying(true)
+    try {
+      const formData = new FormData()
+      formData.append('offre_id', String(offer.id))
+      formData.append('cv', cvFile)
+      await createCandidature(formData)
+
+      setApplied(true)
+      setSuccess('Candidature envoyée avec succès.')
+      setCvFile(null)
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    } catch (err) {
+      if (err?.status === 409) {
+        setApplied(true)
+        setApplyError(err.message || 'Vous avez déjà postulé à cette offre.')
+      } else {
+        setApplyError(err.message || "Impossible d'envoyer la candidature.")
+      }
+    } finally {
+      setApplying(false)
+    }
+  }
+
+  const isStudent = user?.role === 'etudiant'
 
   return (
     <div>
@@ -120,7 +194,60 @@ function OfferDetailPage() {
             <p className="offer-description-full">{offer.description || 'Aucune description fournie.'}</p>
           </section>
 
-          {!user ? (
+          {isStudent ? (
+            <section className="panel">
+              <div className="panel-header">
+                <div>
+                  <h3>Candidature</h3>
+                  <p>Déposez votre CV au format PDF pour postuler à cette offre.</p>
+                </div>
+              </div>
+
+              {success ? <div className="status-banner status-success">{success}</div> : null}
+              {applyError ? <div className="status-banner status-error">{applyError}</div> : null}
+
+              {applied ? (
+                <div className="apply-done">
+                  <div className="status-banner status-info">
+                    Vous avez déjà postulé à cette offre.
+                  </div>
+                  <button type="button" className="btn btn-primary" disabled>
+                    Déjà postulé
+                  </button>
+                  <Link to="/candidatures" className="btn btn-secondary">
+                    Voir mes candidatures
+                  </Link>
+                </div>
+              ) : (
+                <form onSubmit={handleApply} noValidate>
+                  <div className="form-group">
+                    <label htmlFor="cv">CV (PDF uniquement, 2 Mo maximum)</label>
+                    <input
+                      ref={fileInputRef}
+                      id="cv"
+                      name="cv"
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      onChange={handleCvChange}
+                      required
+                    />
+                    <p className="inline-note">
+                      {cvFile
+                        ? `Fichier sélectionné : ${cvFile.name}`
+                        : 'Formats acceptés : .pdf — taille maximale : 2 Mo.'}
+                    </p>
+                  </div>
+                  <button type="submit" className="btn btn-primary" disabled={applying}>
+                    {applying ? 'Envoi en cours...' : 'Postuler'}
+                  </button>
+                </form>
+              )}
+            </section>
+          ) : user ? (
+            <div className="status-banner status-info">
+              Seuls les comptes étudiants peuvent déposer une candidature.
+            </div>
+          ) : (
             <div className="status-banner status-info">
               Connectez-vous pour postuler à cette offre.{' '}
               <Link
@@ -131,7 +258,7 @@ function OfferDetailPage() {
                 Se connecter
               </Link>
             </div>
-          ) : null}
+          )}
         </>
       ) : null}
     </div>

@@ -212,6 +212,8 @@
 }
 .detail-item dd { margin: 0; font-weight: 600; }
 .offer-description-full { margin: 0; white-space: pre-wrap; line-height: 1.65; }
+.apply-done { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.apply-done .status-banner { width: 100%; margin-bottom: 0; }
 @media (max-width: 900px) {
   .app-shell { grid-template-columns: 1fr; }
   .sidebar { padding: 20px; }

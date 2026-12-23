@@ -8,6 +8,18 @@ $pdo = db();
 $current = currentUser();
 $method = method();
 
+function studentIdForUser(PDO $pdo, array $user): ?int
+{
+    if (($user['role'] ?? '') !== 'etudiant') {
+        return null;
+    }
+    $stmt = $pdo->prepare('SELECT id FROM Etudiant WHERE utilisateur_id = :uid LIMIT 1');
+    $stmt->execute(['uid' => $user['id']]);
+    $row = $stmt->fetch();
+
+    return $row ? (int) $row['id'] : null;
+}
+
 if ($method === 'GET') {
     $statut = isset($_GET['statut']) ? trim((string) $_GET['statut']) : null;
     $q = isset($_GET['q']) ? trim((string) $_GET['q']) : null;
@@ -23,9 +35,14 @@ if ($method === 'GET') {
             errorResponse('Identifiant offre invalide.', 422);
         }
 
+        $etudiantId = $current ? studentIdForUser($pdo, $current) : null;
+        $selectDejaPostule = $etudiantId !== null
+            ? ', EXISTS(SELECT 1 FROM Candidature c WHERE c.offre_id = o.id AND c.etudiant_id = :etudiant_id) AS deja_postule'
+            : '';
+
         $sql =
             'SELECT o.id, o.titre, o.description, o.lieu, o.date_depot, o.statut, o.entreprise_id,
-                    e.nom_entreprise AS entreprise, e.adresse AS entreprise_adresse
+                    e.nom_entreprise AS entreprise, e.adresse AS entreprise_adresse' . $selectDejaPostule . '
              FROM Offre_Stage o
              LEFT JOIN Entreprise e ON e.id = o.entreprise_id
              WHERE o.id = :id';
@@ -34,8 +51,13 @@ if ($method === 'GET') {
         }
         $sql .= ' LIMIT 1';
 
+        $params = ['id' => $id];
+        if ($etudiantId !== null) {
+            $params['etudiant_id'] = $etudiantId;
+        }
+
         $stmt = $pdo->prepare($sql);
-        $stmt->execute(['id' => $id]);
+        $stmt->execute($params);
         $offer = $stmt->fetch();
         if (!$offer) {
             errorResponse('Offre introuvable.', 404);
@@ -43,6 +65,7 @@ if ($method === 'GET') {
 
         $offer['id'] = (int) $offer['id'];
         $offer['entreprise_id'] = $offer['entreprise_id'] !== null ? (int) $offer['entreprise_id'] : null;
+        $offer['deja_postule'] = (bool) ($offer['deja_postule'] ?? false);
 
         jsonResponse(['data' => $offer]);
     }
@@ -92,9 +115,16 @@ if ($method === 'GET') {
         $params['entreprise'] = '%' . $entreprise . '%';
     }
 
+    $etudiantId = $current ? studentIdForUser($pdo, $current) : null;
+    $selectDejaPostule = '';
+    if ($etudiantId !== null) {
+        $selectDejaPostule = ', EXISTS(SELECT 1 FROM Candidature c WHERE c.offre_id = o.id AND c.etudiant_id = :etudiant_id) AS deja_postule';
+        $params['etudiant_id'] = $etudiantId;
+    }
+
     $sql =
         'SELECT o.id, o.titre, o.description, o.lieu, o.date_depot, o.statut, o.entreprise_id,
-                e.nom_entreprise AS entreprise
+                e.nom_entreprise AS entreprise' . $selectDejaPostule . '
          FROM Offre_Stage o
          LEFT JOIN Entreprise e ON e.id = o.entreprise_id';
     if ($where) {
@@ -108,6 +138,7 @@ if ($method === 'GET') {
     foreach ($offers as &$row) {
         $row['id'] = (int) $row['id'];
         $row['entreprise_id'] = $row['entreprise_id'] !== null ? (int) $row['entreprise_id'] : null;
+        $row['deja_postule'] = (bool) ($row['deja_postule'] ?? false);
     }
 
     jsonResponse(['data' => $offers]);

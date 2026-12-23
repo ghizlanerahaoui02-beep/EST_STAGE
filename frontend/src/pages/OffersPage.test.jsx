@@ -63,6 +63,15 @@ describe('OffersPage', () => {
     expect(screen.getByLabelText(/^Entreprise$/i)).toHaveValue('')
   })
 
+  it("affiche 'Déjà postulé' pour un étudiant ayant déjà postulé à une offre", async () => {
+    mockAuth = { user: { id: 2, role: 'etudiant' }, ready: true }
+    getOffersMock.mockResolvedValue({ data: [{ ...offers[0], deja_postule: true }] })
+    render(<MemoryRouter><OffersPage /></MemoryRouter>)
+
+    expect(await screen.findByText('Déjà postulé')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Voir l'offre/i })).toHaveAttribute('href', '/offres/1')
+  })
+
   it('affiche un état vide quand aucune offre ne correspond', async () => {
     getOffersMock.mockResolvedValue({ data: [] })
     render(<MemoryRouter><OffersPage /></MemoryRouter>)

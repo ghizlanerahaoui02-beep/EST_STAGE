@@ -116,6 +116,7 @@ abstract class ApiTestCase extends TestCase
               `statut` ENUM('en_attente','acceptee','refusee') NOT NULL DEFAULT 'en_attente',
               `etudiant_id` INT UNSIGNED NOT NULL,
               `offre_id` INT UNSIGNED NOT NULL,
+              `cv_fichier` VARCHAR(255) DEFAULT NULL,
               PRIMARY KEY (`id`),
               UNIQUE KEY `uniq_candidature` (`etudiant_id`, `offre_id`),
               KEY `idx_candidature_offre` (`offre_id`),
@@ -163,13 +164,22 @@ abstract class ApiTestCase extends TestCase
         self::$pdo->exec("INSERT INTO Entreprise (id, utilisateur_id, nom_entreprise, adresse) VALUES (1, 4, 'TechMaroc', 'Casablanca'), (2, 5, 'SecureIT', 'Rabat')");
     }
 
-    protected function apiRequest(string $method, string $path, ?array $body = null, string $cookie = ''): array
+    protected function apiRequest(string $method, string $path, ?array $body = null, string $cookie = '', array $files = []): array
     {
         $url = self::$apiBase . $path;
         $ch = curl_init($url);
         $headers = ['Accept: application/json'];
         $payload = null;
-        if ($body !== null) {
+        if ($files !== []) {
+            $payload = $body ?? [];
+            foreach ($files as $field => $file) {
+                $payload[$field] = new \CURLFile(
+                    $file['path'],
+                    $file['mime'] ?? 'application/pdf',
+                    $file['name'] ?? basename($file['path'])
+                );
+            }
+        } elseif ($body !== null) {
             $payload = json_encode($body);
             $headers[] = 'Content-Type: application/json';
         }

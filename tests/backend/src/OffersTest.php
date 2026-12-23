@@ -77,6 +77,36 @@ final class OffersTest extends ApiTestCase
         $this->assertSame('en_attente', $adminDetail['json']['data']['statut'] ?? null);
     }
 
+    public function testStudentOfferListAndDetailExposeAlreadyAppliedFlag(): void
+    {
+        self::$pdo->exec("INSERT INTO Offre_Stage (id, titre, description, lieu, date_depot, statut, entreprise_id) VALUES
+            (40, 'Offre postulée', 'Desc', 'Casa', '2026-05-01', 'validee', 1),
+            (41, 'Offre libre', 'Desc', 'Rabat', '2026-05-02', 'validee', 1)");
+        self::$pdo->exec("INSERT INTO Candidature (date_candidature, statut, etudiant_id, offre_id) VALUES ('2026-05-03', 'en_attente', 1, 40)");
+
+        $cookie = $this->loginAs('sara@est.ma');
+
+        $detailApplied = $this->apiRequest('GET', '/offers/index.php?id=40', null, $cookie);
+        $this->assertSame(200, $detailApplied['status'], $detailApplied['raw']);
+        $this->assertTrue($detailApplied['json']['data']['deja_postule'] ?? null);
+
+        $detailFree = $this->apiRequest('GET', '/offers/index.php?id=41', null, $cookie);
+        $this->assertSame(false, $detailFree['json']['data']['deja_postule'] ?? null);
+
+        $list = $this->apiRequest('GET', '/offers/index.php', null, $cookie);
+        $this->assertSame(200, $list['status'], $list['raw']);
+        $byId = [];
+        foreach ($list['json']['data'] as $offer) {
+            $byId[(int) $offer['id']] = $offer;
+        }
+        $this->assertTrue($byId[40]['deja_postule'] ?? null);
+        $this->assertFalse($byId[41]['deja_postule'] ?? null);
+
+        // Un visiteur non connecté n'a pas de flag "déjà postulé".
+        $publicDetail = $this->apiRequest('GET', '/offers/index.php?id=40');
+        $this->assertFalse($publicDetail['json']['data']['deja_postule'] ?? null);
+    }
+
     public function testEntrepriseCanCreateOffer(): void
     {
         $cookie = $this->loginAs('contact@techmaroc.ma');
