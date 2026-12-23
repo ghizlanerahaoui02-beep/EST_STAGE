@@ -1,4 +1,4 @@
-# EST_STAGE
+﻿# EST_STAGE
 
 Plateforme de gestion des stages pour l'EST.
 
@@ -8,8 +8,10 @@ Plateforme de gestion des stages pour l'EST.
 - `frontend/src/services/` : client API unique (`apiClient.js`) et services métier.
 - `frontend/backend/` : API PHP (endpoints auth/offres/candidatures/stages/admin).
 - `database/` : scripts MySQL (`schema.sql`, `seed.sql`) pour créer la base du projet.
-- `frontend/backend/database/schema.sql` : copie de référence du schéma.
-- `.github/workflows/ci.yml` : CI (lint/build frontend, vérification syntaxe PHP).
+- `frontend/backend/tests/` : tests backend PHPUnit (API + contrôle d'accès).
+- `scripts/` : scripts de maintenance (sauvegarde MySQL).
+- `docs/DEPLOIEMENT.md` : guide de déploiement/maintenance.
+- `.github/workflows/ci.yml` : CI (lint, tests front, build, syntaxe PHP, tests PHP avec MySQL).
 
 ## Configuration
 
@@ -54,16 +56,27 @@ npm run dev
 
 ## Vérifications locales
 
+Frontend :
+
 ```bash
 cd frontend
 npm run lint
+npm test
 npm run build
 ```
 
-Vérification syntaxe PHP (tous les fichiers) :
+Backend (syntaxe PHP) :
 
 ```powershell
 Get-ChildItem -Path frontend/backend -Recurse -Filter *.php | ForEach-Object { php -l $_.FullName }
+```
+
+Backend (tests PHPUnit, nécessite MySQL + PHP avec pdo_mysql/curl) :
+
+```powershell
+cd frontend/backend
+$env:DB_HOST='127.0.0.1'; $env:DB_PORT='3306'; $env:DB_NAME='est_stage_test'; $env:DB_USER='root'; $env:DB_PASS=''; $env:FRONTEND_ORIGIN='http://localhost:5173'
+php phpunit.phar --configuration phpunit.xml
 ```
 
 ## API (intégrée)
@@ -75,3 +88,7 @@ Get-ChildItem -Path frontend/backend -Recurse -Filter *.php | ForEach-Object { p
 - `GET/PATCH /api/admin/users.php` (gestion utilisateurs, admin)
 
 Notes : les routes protégées vérifient la session et le rôle côté serveur, les entrées sont validées et les requêtes SQL utilisent des requêtes préparées. Les mots de passe doivent être stockés avec `password_hash` (vérification via `password_verify`).
+
+## Déploiement
+
+Voir `docs/DEPLOIEMENT.md` (installation, build, configuration, sauvegarde MySQL, maintenance). Aucun déploiement automatique n'est configuré.
