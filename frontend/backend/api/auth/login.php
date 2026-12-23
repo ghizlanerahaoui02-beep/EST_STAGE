@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../lib/bootstrap.php';
+require_once __DIR__ . '/../../lib/bootstrap.php';
 
 requireMethod(['POST']);
 
@@ -25,7 +25,7 @@ if (!$user || !password_verify($password, $user['mot_de_passe'])) {
 }
 
 if (($user['statut'] ?? '') !== 'actif') {
-    errorResponse('Ce compte est désactivé.', 403);
+    errorResponse('Ce compte est dÃ©sactivÃ©.', 403);
 }
 
 $payload = [

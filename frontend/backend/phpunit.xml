@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/bootstrap.php" colors="true" stopOnFailure="false">
+  <testsuites>
+    <testsuite name="EST Stage Backend">
+      <directory>tests</directory>
+    </testsuite>
+  </testsuites>
+  <php>
+    <env name="DB_HOST" value="127.0.0.1"/>
+    <env name="DB_PORT" value="3306"/>
+    <env name="DB_NAME" value="est_stage_test"/>
+    <env name="DB_USER" value="root"/>
+    <env name="DB_PASS" value=""/>
+    <env name="DB_CHARSET" value="utf8mb4"/>
+    <env name="FRONTEND_ORIGIN" value="http://localhost:5173"/>
+    <env name="TEST_API_HOST" value="127.0.0.1"/>
+    <env name="TEST_API_PORT" value="8010"/>
+  </php>
+</phpunit>
