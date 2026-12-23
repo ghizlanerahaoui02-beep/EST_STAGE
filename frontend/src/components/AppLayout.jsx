@@ -1,6 +1,15 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 
+const ALL = ['admin', 'etudiant', 'entreprise']
+const LINKS = [
+  { to: '/offres', label: 'Offres', icon: 'M4 8h16v11H4zM9 8V5h6v3' },
+  { to: '/profil', label: 'Mon profil', roles: ['etudiant'], icon: 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-8 15-8 16 0' },
+  { to: '/candidatures', label: 'Candidatures', roles: ALL, icon: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7' },
+  { to: '/stages', label: 'Suivi des stages', roles: ALL, icon: 'M4 12l5 5L20 6' },
+  { to: '/admin', label: 'Administration', roles: ['admin'], icon: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z' },
+]
+
 function AppLayout({ children }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -22,29 +31,12 @@ function AppLayout({ children }) {
           <p className="sidebar-subtitle">Plateforme de stages</p>
         </div>
         <nav className="sidebar-nav" aria-label="Navigation principale">
-          <NavLink to="/offres" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-            Offres
-          </NavLink>
-          {role === 'etudiant' ? (
-            <NavLink to="/profil" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-              Mon profil
+          {LINKS.filter((link) => !link.roles || link.roles.includes(role)).map((link) => (
+            <NavLink key={link.to} to={link.to} className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d={link.icon} /></svg>
+              {link.label}
             </NavLink>
-          ) : null}
-          {user ? (
-            <NavLink to="/candidatures" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-              Candidatures
-            </NavLink>
-          ) : null}
-          {user ? (
-            <NavLink to="/stages" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-              Suivi des stages
-            </NavLink>
-          ) : null}
-          {role === 'admin' ? (
-            <NavLink to="/admin" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-              Administration
-            </NavLink>
-          ) : null}
+          ))}
         </nav>
         <div className="sidebar-footer">
           {user ? (

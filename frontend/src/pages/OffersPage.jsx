@@ -226,7 +226,7 @@ function OffersPage() {
         ) : (
           <>
             <p className="inline-note results-count">{offerCountLabel}</p>
-            <div className="table-wrap">
+            <div className="table-wrap offer-cards">
               <table className="data-table">
                 <thead>
                   <tr>
