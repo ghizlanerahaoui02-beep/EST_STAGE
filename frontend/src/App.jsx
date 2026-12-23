@@ -1,9 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
-import AdminLayout from './components/AdminLayout.jsx'
+import AppLayout from './components/AppLayout.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
 import LoginPage from './pages/LoginPage.jsx'
+import OffersPage from './pages/OffersPage.jsx'
+import CandidaturesPage from './pages/CandidaturesPage.jsx'
+import StagesPage from './pages/StagesPage.jsx'
 import './App.css'
 
 function App() {
@@ -12,20 +15,41 @@ function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route
-          path="/admin/*"
+          path="/*"
           element={
-            <ProtectedRoute role="admin">
-              <AdminLayout>
-                <Routes>
-                  <Route index element={<AdminDashboard />} />
-                  <Route path="*" element={<Navigate to="/admin" replace />} />
-                </Routes>
-              </AdminLayout>
-            </ProtectedRoute>
+            <AppLayout>
+              <Routes>
+                <Route path="/" element={<Navigate to="/offres" replace />} />
+                <Route path="/offres" element={<OffersPage />} />
+                <Route
+                  path="/candidatures"
+                  element={
+                    <ProtectedRoute roles={['admin', 'etudiant', 'entreprise']}>
+                      <CandidaturesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/stages"
+                  element={
+                    <ProtectedRoute roles={['admin', 'etudiant', 'entreprise']}>
+                      <StagesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute roles={['admin']}>
+                      <AdminDashboard />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="*" element={<Navigate to="/offres" replace />} />
+              </Routes>
+            </AppLayout>
           }
         />
-        <Route path="/" element={<Navigate to="/admin" replace />} />
-        <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     </AuthProvider>
   )
