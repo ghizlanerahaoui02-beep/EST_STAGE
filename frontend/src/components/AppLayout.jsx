@@ -17,6 +17,7 @@ function AppLayout({ children }) {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="sidebar-brand">
+          <img className="brand-logo" src="/logo-estn.png" alt="Logo EST Nador" />
           <h1>EST Stage</h1>
           <p className="sidebar-subtitle">Plateforme de stages</p>
         </div>
@@ -49,7 +50,7 @@ function AppLayout({ children }) {
           {user ? (
             <>
               <p className="sidebar-user">{displayName}</p>
-              <p className="sidebar-user" style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Rôle : {role}</p>
+              <p className="sidebar-user" style={{ fontSize: '0.8rem' }}>Rôle : {role}</p>
               <button type="button" className="btn btn-ghost" onClick={handleLogout}>
                 Déconnexion
               </button>
