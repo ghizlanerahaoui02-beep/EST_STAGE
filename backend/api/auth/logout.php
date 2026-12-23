@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../../lib/bootstrap.php';
+require_once __DIR__ . '/../../src/auth_module.php';
 
 requireMethod(['POST']);
-clearCurrentUser();
-jsonResponse(['ok' => true]);
+// Pas besoin de la base de données pour se déconnecter.
+(new AuthController())->logout();
