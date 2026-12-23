@@ -12,7 +12,7 @@ $method = method();
 if ($method === 'GET') {
     $params = [];
     $sql =
-        'SELECT c.id, c.date_candidature, c.statut, c.etudiant_id, c.offre_id,
+        'SELECT c.id, c.date_candidature, c.statut, c.etudiant_id, c.offre_id, c.cv_fichier,
                 o.titre AS offre_titre, o.entreprise_id,
                 e.nom_entreprise AS entreprise,
                 u.nom AS etudiant_nom, u.prenom AS etudiant_prenom, u.email AS etudiant_email
@@ -61,7 +61,10 @@ if ($method === 'GET') {
 
 if ($method === 'POST') {
     requireRole(['etudiant']);
-    $body = readJsonBody();
+
+    $contentType = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
+    $isMultipart = str_starts_with($contentType, 'multipart/form-data') || !empty($_FILES);
+    $body = $isMultipart ? $_POST : readJsonBody();
     $offreId = readInt($body, 'offre_id', true);
 
     $stmt = $pdo->prepare('SELECT id FROM Etudiant WHERE utilisateur_id = :uid LIMIT 1');
@@ -81,23 +84,51 @@ if ($method === 'POST') {
         errorResponse("Cette offre n'est pas disponible.", 422);
     }
 
+    // Anti-doublon applicatif : la contrainte UNIQUE uniq_candidature reste le garde-fou final.
     $stmt = $pdo->prepare('SELECT id FROM Candidature WHERE etudiant_id = :etudiant_id AND offre_id = :offre_id LIMIT 1');
     $stmt->execute(['etudiant_id' => $etudiant['id'], 'offre_id' => $offreId]);
     if ($stmt->fetch()) {
         errorResponse('Vous avez déjà postulé à cette offre.', 409);
     }
 
-    $insert = $pdo->prepare(
-        'INSERT INTO Candidature (date_candidature, statut, etudiant_id, offre_id)
-         VALUES (CURDATE(), :statut, :etudiant_id, :offre_id)'
-    );
-    $insert->execute([
-        'statut' => 'en_attente',
-        'etudiant_id' => (int) $etudiant['id'],
-        'offre_id' => $offreId,
-    ]);
+    // CV requis pour le formulaire multipart. Le JSON sans CV reste accepté pour
+    // préserver la compatibilité avec les clients existants de l'API.
+    $cvFile = $_FILES['cv'] ?? null;
+    $hasCvUpload = is_array($cvFile) && (int) ($cvFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE;
+    if ($isMultipart && !$hasCvUpload) {
+        errorResponse('Le fichier CV est requis.', 422);
+    }
 
-    jsonResponse(['data' => ['id' => (int) $pdo->lastInsertId()]], 201);
+    $cvFichier = null;
+    if ($hasCvUpload) {
+        $cvFichier = storeCvUpload($cvFile);
+    }
+
+    try {
+        $insert = $pdo->prepare(
+            'INSERT INTO Candidature (date_candidature, statut, etudiant_id, offre_id, cv_fichier)
+             VALUES (CURDATE(), :statut, :etudiant_id, :offre_id, :cv_fichier)'
+        );
+        $insert->execute([
+            'statut' => 'en_attente',
+            'etudiant_id' => (int) $etudiant['id'],
+            'offre_id' => $offreId,
+            'cv_fichier' => $cvFichier,
+        ]);
+    } catch (PDOException $e) {
+        deleteStoredCv($cvFichier);
+        // Deux candidatures simultanées : la contrainte UNIQUE (etudiant_id, offre_id) tranche.
+        if (($e->errorInfo[1] ?? null) === 1062) {
+            errorResponse('Vous avez déjà postulé à cette offre.', 409);
+        }
+        errorResponse("Impossible d'enregistrer la candidature.", 500);
+    }
+
+    jsonResponse(['data' => [
+        'id' => (int) $pdo->lastInsertId(),
+        'offre_id' => $offreId,
+        'cv_fichier' => $cvFichier,
+    ]], 201);
 }
 
 if ($method === 'PATCH') {

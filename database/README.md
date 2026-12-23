@@ -52,6 +52,19 @@ DB_PASS=
 DB_CHARSET=utf8mb4
 ```
 
+## 4. Migrations (bases existantes)
+
+Si la base a été créée avant l'ajout du dépôt de CV (ES-43), appliquer la migration une seule fois :
+
+```bash
+mysql -u root -p est_stage < database/migrations/001_es43_add_cv_fichier_to_candidature.sql
+```
+
+- Elle ajoute la colonne `Candidature.cv_fichier` (chemin relatif du PDF stocké dans `uploads/cvs/`).
+- La contrainte anti-doublon `uniq_candidature (etudiant_id, offre_id)` existe déjà dans le schéma initial.
+
+Les CV sont enregistrés dans `uploads/cvs/` à la racine du projet (hors racine web `backend/`). Ce dossier est créé automatiquement et ignoré par Git (`.gitignore`). La variable d'environnement optionnelle `CV_UPLOAD_DIR` permet de choisir un autre répertoire de stockage.
+
 ## Remarques
 
 - `database/schema.sql` réinitialise les tables (DROP/CREATE) : ne pas l'exécuter sur une base contenant des données à conserver.

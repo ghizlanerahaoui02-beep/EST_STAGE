@@ -78,6 +78,7 @@ CREATE TABLE `Candidature` (
   `statut` ENUM('en_attente','acceptee','refusee') NOT NULL DEFAULT 'en_attente',
   `etudiant_id` INT UNSIGNED NOT NULL,
   `offre_id` INT UNSIGNED NOT NULL,
+  `cv_fichier` VARCHAR(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_candidature` (`etudiant_id`, `offre_id`),
   KEY `idx_candidature_offre` (`offre_id`),

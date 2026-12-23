@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/useAuth.js'
 import { createOffer, getOffers } from '../services/offersService.js'
-import { createCandidature } from '../services/candidaturesService.js'
+
+const EMPTY_FILTERS = { q: '', lieu: '', entreprise: '' }
 
 function formatDate(value) {
   if (!value) return '-'
@@ -22,15 +24,29 @@ function statusBadge(status) {
   return 'badge badge-muted'
 }
 
+function buildFilters(filters) {
+  const next = {}
+  const q = filters.q.trim()
+  const lieu = filters.lieu.trim()
+  const entreprise = filters.entreprise.trim()
+  if (q) next.q = q
+  if (lieu) next.lieu = lieu
+  if (entreprise) next.entreprise = entreprise
+  return next
+}
+
+function sameFilters(a, b) {
+  return ['q', 'lieu', 'entreprise'].every((key) => (a[key] || '') === (b[key] || ''))
+}
+
 function OffersPage() {
   const { user } = useAuth()
   const [offers, setOffers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [search, setSearch] = useState('')
-  const [query, setQuery] = useState('')
-  const [applyingId, setApplyingId] = useState(null)
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [appliedFilters, setAppliedFilters] = useState({})
 
   const [titre, setTitre] = useState('')
   const [description, setDescription] = useState('')
@@ -38,13 +54,12 @@ function OffersPage() {
   const [creating, setCreating] = useState(false)
 
   const canCreate = user?.role === 'entreprise'
-  const canApply = user?.role === 'etudiant'
 
-  const loadOffers = useCallback(async (q) => {
+  const loadOffers = useCallback(async (params) => {
     setLoading(true)
     setError('')
     try {
-      const result = await getOffers(q ? { q } : {})
+      const result = await getOffers(params)
       setOffers(Array.isArray(result?.data) ? result.data : [])
     } catch (err) {
       setError(err.message || 'Impossible de charger les offres.')
@@ -53,13 +68,32 @@ function OffersPage() {
     }
   }, [])
 
+  // Filtrage automatique et progressif dès que l'utilisateur modifie un critère.
   useEffect(() => {
-    loadOffers(query)
-  }, [loadOffers, query])
+    const timer = setTimeout(() => {
+      const next = buildFilters(filters)
+      setAppliedFilters((prev) => (sameFilters(prev, next) ? prev : next))
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [filters])
+
+  useEffect(() => {
+    loadOffers(appliedFilters)
+  }, [loadOffers, appliedFilters])
+
+  function handleFilterChange(e) {
+    const { name, value } = e.target
+    setFilters((prev) => ({ ...prev, [name]: value }))
+  }
 
   function handleSearchSubmit(e) {
     e.preventDefault()
-    setQuery(search.trim())
+    setAppliedFilters(buildFilters(filters))
+  }
+
+  function handleResetFilters() {
+    setFilters(EMPTY_FILTERS)
+    setAppliedFilters({})
   }
 
   async function handleCreateOffer(e) {
@@ -73,7 +107,7 @@ function OffersPage() {
       setDescription('')
       setLieu('')
       setNotice("Offre déposée. Elle sera visible après validation par l'administrateur.")
-      await loadOffers(query)
+      await loadOffers(appliedFilters)
     } catch (err) {
       setError(err.message || "Impossible de publier l'offre.")
     } finally {
@@ -81,19 +115,9 @@ function OffersPage() {
     }
   }
 
-  async function handleApply(offerId) {
-    setError('')
-    setNotice('')
-    setApplyingId(offerId)
-    try {
-      await createCandidature({ offre_id: offerId })
-      setNotice('Candidature envoyée avec succès.')
-    } catch (err) {
-      setError(err.message || "Impossible d'envoyer la candidature.")
-    } finally {
-      setApplyingId(null)
-    }
-  }
+  const hasActiveFilters = Boolean(appliedFilters.q || appliedFilters.lieu || appliedFilters.entreprise)
+  const hasFilterInput = Boolean(filters.q.trim() || filters.lieu.trim() || filters.entreprise.trim())
+  const offerCountLabel = `${offers.length} offre${offers.length > 1 ? 's' : ''} trouvée${offers.length > 1 ? 's' : ''}`
 
   return (
     <div>
@@ -139,71 +163,110 @@ function OffersPage() {
         <div className="panel-header">
           <div>
             <h3>Offres disponibles</h3>
-            <p>{user?.role === 'admin' ? 'Toutes les offres (tous statuts).' : 'Offres validées par l\'administration.'}</p>
+            <p>{user?.role === 'admin' ? 'Toutes les offres (tous statuts).' : "Offres validées par l'administration."}</p>
           </div>
         </div>
 
-        <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
-          <input
-            type="text"
-            placeholder="Rechercher (titre, lieu, entreprise...)"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ flex: 1, minWidth: 220, padding: '10px 12px', border: '1px solid #cbd5e1', borderRadius: 8 }}
-          />
-          <button type="submit" className="btn btn-secondary">Rechercher</button>
-          {query ? (
-            <button type="button" className="btn btn-ghost" style={{ color: '#334155', borderColor: '#cbd5e1' }} onClick={() => { setSearch(''); setQuery('') }}>
-              Effacer
-            </button>
-          ) : null}
+        <form className="filters-form" onSubmit={handleSearchSubmit}>
+          <div className="form-group">
+            <label htmlFor="filter-q">Recherche</label>
+            <input
+              id="filter-q"
+              name="q"
+              type="text"
+              placeholder="Titre, description, entreprise..."
+              value={filters.q}
+              onChange={handleFilterChange}
+              maxLength={100}
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="filter-lieu">Localisation</label>
+            <input
+              id="filter-lieu"
+              name="lieu"
+              type="text"
+              placeholder="Ex. Casablanca"
+              value={filters.lieu}
+              onChange={handleFilterChange}
+              maxLength={150}
+            />
+          </div>
+          <div className="form-group">
+            <label htmlFor="filter-entreprise">Entreprise</label>
+            <input
+              id="filter-entreprise"
+              name="entreprise"
+              type="text"
+              placeholder="Ex. TechMaroc"
+              value={filters.entreprise}
+              onChange={handleFilterChange}
+              maxLength={150}
+            />
+          </div>
+          <div className="filters-actions">
+            <button type="submit" className="btn btn-secondary">Rechercher</button>
+            {hasActiveFilters || hasFilterInput ? (
+              <button type="button" className="btn btn-outline" onClick={handleResetFilters}>
+                Réinitialiser
+              </button>
+            ) : null}
+          </div>
         </form>
 
         {loading ? (
           <div className="loading-block">Chargement des offres...</div>
         ) : offers.length === 0 ? (
-          <div className="empty-state">Aucune offre trouvée.</div>
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Titre</th>
-                  <th>Entreprise</th>
-                  <th>Lieu</th>
-                  <th>Date</th>
-                  <th>Statut</th>
-                  {canApply ? <th>Action</th> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {offers.map((offer) => (
-                  <tr key={offer.id}>
-                    <td>
-                      <strong>{offer.titre || '-'}</strong>
-                      {offer.description ? <div className="inline-note">{offer.description}</div> : null}
-                    </td>
-                    <td>{offer.entreprise || '-'}</td>
-                    <td>{offer.lieu || '-'}</td>
-                    <td>{formatDate(offer.date_depot)}</td>
-                    <td><span className={statusBadge(offer.statut)}>{statusLabel(offer.statut)}</span></td>
-                    {canApply ? (
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => handleApply(offer.id)}
-                          disabled={applyingId === offer.id || offer.statut !== 'validee'}
-                        >
-                          {applyingId === offer.id ? 'Envoi...' : 'Postuler'}
-                        </button>
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="empty-state">
+            <p>Aucune offre trouvée.</p>
+            {hasActiveFilters ? (
+              <p className="inline-note">Essayez d&apos;élargir vos critères de recherche.</p>
+            ) : null}
           </div>
+        ) : (
+          <>
+            <p className="inline-note results-count">{offerCountLabel}</p>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Titre</th>
+                    <th>Entreprise</th>
+                    <th>Lieu</th>
+                    <th>Date de dépôt</th>
+                    <th>Statut</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {offers.map((offer) => (
+                    <tr key={offer.id}>
+                      <td>
+                        <Link to={`/offres/${offer.id}`} className="offer-link">
+                          <strong>{offer.titre || '-'}</strong>
+                        </Link>
+                        {offer.description ? <div className="inline-note offer-description">{offer.description}</div> : null}
+                      </td>
+                      <td>{offer.entreprise || '-'}</td>
+                      <td>{offer.lieu || '-'}</td>
+                      <td>{formatDate(offer.date_depot)}</td>
+                      <td><span className={statusBadge(offer.statut)}>{statusLabel(offer.statut)}</span></td>
+                      <td>
+                        <div className="table-actions">
+                          <Link to={`/offres/${offer.id}`} className="btn btn-sm btn-primary">
+                            Voir l&apos;offre
+                          </Link>
+                          {user?.role === 'etudiant' && offer.deja_postule ? (
+                            <span className="badge badge-success">Déjà postulé</span>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

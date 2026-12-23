@@ -20,7 +20,7 @@ foreach ($_SERVER as $k => $v) {
         $env[$k] = $v;
     }
 }
-foreach (['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASS', 'DB_CHARSET', 'FRONTEND_ORIGIN'] as $key) {
+foreach (['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASS', 'DB_CHARSET', 'FRONTEND_ORIGIN', 'CV_UPLOAD_DIR'] as $key) {
     $val = getenv($key);
     if ($val !== false) {
         $env[$key] = $val;
