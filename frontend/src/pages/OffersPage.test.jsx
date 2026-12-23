@@ -6,7 +6,6 @@ import OffersPage from './OffersPage.jsx'
 
 const getOffersMock = vi.fn()
 const createOfferMock = vi.fn()
-const createCandidatureMock = vi.fn()
 let mockAuth = { user: null, ready: true }
 
 vi.mock('../context/useAuth.js', () => ({
@@ -18,10 +17,6 @@ vi.mock('../services/offersService.js', () => ({
   createOffer: (...args) => createOfferMock(...args),
 }))
 
-vi.mock('../services/candidaturesService.js', () => ({
-  createCandidature: (...args) => createCandidatureMock(...args),
-}))
-
 const offers = [
   { id: 1, titre: 'Stage Web', entreprise: 'TechMaroc', lieu: 'Casa', date_depot: '2026-05-01', statut: 'validee', description: 'React/PHP' },
 ]
@@ -30,30 +25,49 @@ describe('OffersPage', () => {
   beforeEach(() => {
     getOffersMock.mockReset()
     createOfferMock.mockReset()
-    createCandidatureMock.mockReset()
     getOffersMock.mockResolvedValue({ data: offers })
     mockAuth = { user: null, ready: true }
   })
 
-  it('affiche la liste des offres', async () => {
+  it('affiche la liste des offres avec un lien vers le détail', async () => {
     render(<MemoryRouter><OffersPage /></MemoryRouter>)
     expect(await screen.findByText('Stage Web')).toBeInTheDocument()
     expect(screen.getByText('TechMaroc')).toBeInTheDocument()
+
+    const titleLink = screen.getByRole('link', { name: 'Stage Web' })
+    expect(titleLink).toHaveAttribute('href', '/offres/1')
+    expect(screen.getByRole('link', { name: /Voir l'offre/i })).toHaveAttribute('href', '/offres/1')
   })
 
-  it("permet à un étudiant de postuler", async () => {
-    mockAuth = { user: { id: 2, role: 'etudiant' }, ready: true }
-    createCandidatureMock.mockResolvedValue({ data: { id: 99 } })
+  it('transmet les filtres recherche, lieu et entreprise à l’API', async () => {
     const user = userEvent.setup()
     render(<MemoryRouter><OffersPage /></MemoryRouter>)
 
     await screen.findByText('Stage Web')
-    await user.click(screen.getByRole('button', { name: /Postuler/i }))
+    await user.type(screen.getByLabelText(/^Recherche$/i), 'Web')
+    await user.type(screen.getByLabelText(/^Localisation$/i), 'Casa')
+    await user.type(screen.getByLabelText(/^Entreprise$/i), 'TechMaroc')
+    await user.click(screen.getByRole('button', { name: /^Rechercher$/i }))
 
     await waitFor(() => {
-      expect(createCandidatureMock).toHaveBeenCalledWith({ offre_id: 1 })
+      expect(getOffersMock).toHaveBeenLastCalledWith({ q: 'Web', lieu: 'Casa', entreprise: 'TechMaroc' })
     })
-    expect(await screen.findByText(/Candidature envoyée/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /Réinitialiser/i }))
+
+    await waitFor(() => {
+      expect(getOffersMock).toHaveBeenLastCalledWith({})
+    })
+    expect(screen.getByLabelText(/^Recherche$/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^Localisation$/i)).toHaveValue('')
+    expect(screen.getByLabelText(/^Entreprise$/i)).toHaveValue('')
+  })
+
+  it('affiche un état vide quand aucune offre ne correspond', async () => {
+    getOffersMock.mockResolvedValue({ data: [] })
+    render(<MemoryRouter><OffersPage /></MemoryRouter>)
+
+    expect(await screen.findByText('Aucune offre trouvée.')).toBeInTheDocument()
   })
 
   it("permet à une entreprise de publier une offre", async () => {

@@ -5,6 +5,8 @@ import ProtectedRoute from './components/ProtectedRoute.jsx'
 import AdminDashboard from './pages/AdminDashboard.jsx'
 import LoginPage from './pages/LoginPage.jsx'
 import OffersPage from './pages/OffersPage.jsx'
+import OfferDetailPage from './pages/OfferDetailPage.jsx'
+import StudentProfilePage from './pages/StudentProfilePage.jsx'
 import CandidaturesPage from './pages/CandidaturesPage.jsx'
 import StagesPage from './pages/StagesPage.jsx'
 import './App.css'
@@ -21,6 +23,15 @@ function App() {
               <Routes>
                 <Route path="/" element={<Navigate to="/offres" replace />} />
                 <Route path="/offres" element={<OffersPage />} />
+                <Route path="/offres/:id" element={<OfferDetailPage />} />
+                <Route
+                  path="/profil"
+                  element={
+                    <ProtectedRoute roles={['etudiant']}>
+                      <StudentProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/candidatures"
                   element={

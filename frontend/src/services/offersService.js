@@ -11,6 +11,10 @@ export async function getOffers(params = {}) {
   return api.get(`/offers/index.php${suffix}`);
 }
 
+export async function getOffer(id) {
+  return api.get(`/offers/index.php?id=${encodeURIComponent(id)}`);
+}
+
 export async function createOffer(payload) {
   return api.post('/offers/index.php', payload);
 }

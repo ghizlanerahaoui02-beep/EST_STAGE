@@ -24,6 +24,11 @@ function AppLayout({ children }) {
           <NavLink to="/offres" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
             Offres
           </NavLink>
+          {role === 'etudiant' ? (
+            <NavLink to="/profil" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+              Mon profil
+            </NavLink>
+          ) : null}
           {user ? (
             <NavLink to="/candidatures" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
               Candidatures
