@@ -12,6 +12,16 @@ Plateforme de gestion des stages pour l'EST.
 - `docs/` : documentation (déploiement).
 - `.github/workflows/ci.yml` : CI (lint, tests front, build, syntaxe PHP, tests PHP avec MySQL).
 
+## Authentification (architecture par couches)
+
+`backend/api/auth/*.php` → `src/Controllers` (HTTP, validation, session) → `src/Services` (règles métier) → `src/Repositories` (SQL).
+
+| Méthode | URL | Corps JSON |
+|---|---|---|
+| POST | `/api/auth/register.php` | `role` (`etudiant` ou `entreprise`), `nom`, `prenom`, `email`, `password` ; étudiant : `filiere`, `niveau` (optionnels) ; entreprise : `nom_entreprise`, `adresse` (optionnelle) |
+| POST | `/api/auth/login.php` | `email`, `password` |
+| POST | `/api/auth/logout.php` | aucun |
+
 ## Configuration
 
 Copier les exemples d'environnement (sans committer les fichiers `.env`) :
