@@ -11,6 +11,14 @@ export async function getStages(params = {}) {
   return api.get(`/stages/index.php${suffix}`);
 }
 
+export async function getStage(id) {
+  return api.get(`/stages/index.php?id=${encodeURIComponent(id)}`);
+}
+
+export async function updateStage(id, payload) {
+  return api.patch(`/stages/index.php?id=${encodeURIComponent(id)}`, payload);
+}
+
 export async function updateStageStatus(id, statut) {
-  return api.patch(`/stages/index.php?id=${encodeURIComponent(id)}`, { statut });
+  return updateStage(id, { statut });
 }

@@ -11,10 +11,12 @@ $method = method();
 
 if ($method === 'GET') {
     $params = [];
+    $where = [];
     $sql =
         'SELECT c.id, c.date_candidature, c.statut, c.etudiant_id, c.offre_id, c.cv_fichier,
-                o.titre AS offre_titre, o.entreprise_id,
+                o.titre AS offre_titre, o.lieu AS offre_lieu, o.entreprise_id,
                 e.nom_entreprise AS entreprise,
+                et.filiere AS etudiant_filiere, et.niveau AS etudiant_niveau,
                 u.nom AS etudiant_nom, u.prenom AS etudiant_prenom, u.email AS etudiant_email
          FROM Candidature c
          INNER JOIN Offre_Stage o ON o.id = c.offre_id
@@ -23,7 +25,7 @@ if ($method === 'GET') {
          INNER JOIN Utilisateur u ON u.id = et.utilisateur_id';
 
     if ($role === 'admin') {
-        // no filter
+        // no role filter
     } elseif ($role === 'etudiant') {
         $stmt = $pdo->prepare('SELECT id FROM Etudiant WHERE utilisateur_id = :uid LIMIT 1');
         $stmt->execute(['uid' => $user['id']]);
@@ -31,7 +33,7 @@ if ($method === 'GET') {
         if (!$etudiant) {
             jsonResponse(['data' => []]);
         }
-        $sql .= ' WHERE c.etudiant_id = :etudiant_id';
+        $where[] = 'c.etudiant_id = :etudiant_id';
         $params['etudiant_id'] = (int) $etudiant['id'];
     } elseif ($role === 'entreprise') {
         $stmt = $pdo->prepare('SELECT id FROM Entreprise WHERE utilisateur_id = :uid LIMIT 1');
@@ -40,10 +42,32 @@ if ($method === 'GET') {
         if (!$entreprise) {
             jsonResponse(['data' => []]);
         }
-        $sql .= ' WHERE o.entreprise_id = :entreprise_id';
+        $where[] = 'o.entreprise_id = :entreprise_id';
         $params['entreprise_id'] = (int) $entreprise['id'];
     } else {
         errorResponse('Accès interdit.', 403);
+    }
+
+    if (isset($_GET['statut']) && trim((string) $_GET['statut']) !== '') {
+        $statutFilter = trim((string) $_GET['statut']);
+        if (!in_array($statutFilter, ['en_attente', 'acceptee', 'refusee'], true)) {
+            errorResponse('Statut invalide.', 422);
+        }
+        $where[] = 'c.statut = :statut_filter';
+        $params['statut_filter'] = $statutFilter;
+    }
+
+    if (isset($_GET['offre_id']) && trim((string) $_GET['offre_id']) !== '') {
+        $offreFilter = (int) $_GET['offre_id'];
+        if ($offreFilter <= 0) {
+            errorResponse('Identifiant offre invalide.', 422);
+        }
+        $where[] = 'c.offre_id = :offre_id_filter';
+        $params['offre_id_filter'] = $offreFilter;
+    }
+
+    if ($where) {
+        $sql .= ' WHERE ' . implode(' AND ', $where);
     }
 
     $sql .= ' ORDER BY c.date_candidature DESC, c.id DESC';
@@ -55,6 +79,7 @@ if ($method === 'GET') {
         $row['etudiant_id'] = (int) $row['etudiant_id'];
         $row['offre_id'] = (int) $row['offre_id'];
         $row['entreprise_id'] = $row['entreprise_id'] !== null ? (int) $row['entreprise_id'] : null;
+        $row['has_cv'] = !empty($row['cv_fichier']);
     }
     jsonResponse(['data' => $rows]);
 }
@@ -140,9 +165,14 @@ if ($method === 'PATCH') {
     $body = readJsonBody();
     $statut = readEnum($body, 'statut', ['en_attente', 'acceptee', 'refusee'], true);
 
-    $sql = 'SELECT c.id, c.statut, c.etudiant_id, c.offre_id, o.entreprise_id
+    $sql = 'SELECT c.id, c.statut, c.etudiant_id, c.offre_id,
+                   o.titre AS offre_titre, o.entreprise_id,
+                   e.nom_entreprise AS entreprise,
+                   et.utilisateur_id AS etudiant_utilisateur_id
             FROM Candidature c
             INNER JOIN Offre_Stage o ON o.id = c.offre_id
+            LEFT JOIN Entreprise e ON e.id = o.entreprise_id
+            INNER JOIN Etudiant et ON et.id = c.etudiant_id
             WHERE c.id = :id LIMIT 1';
     $stmt = $pdo->prepare($sql);
     $stmt->execute(['id' => $id]);
@@ -159,6 +189,9 @@ if ($method === 'PATCH') {
             errorResponse('Accès interdit.', 403);
         }
     }
+
+    $previousStatut = (string) ($candidature['statut'] ?? '');
+    $notificationSent = false;
 
     $pdo->beginTransaction();
     try {
@@ -178,6 +211,34 @@ if ($method === 'PATCH') {
             }
         }
 
+        // Envoi automatique d'une notification à l'étudiant lors d'une acceptation ou d'un refus.
+        if ($previousStatut !== $statut && in_array($statut, ['acceptee', 'refusee'], true)) {
+            $offreTitre = (string) ($candidature['offre_titre'] ?? 'Offre de stage');
+            $entrepriseNom = (string) ($candidature['entreprise'] ?? "l'entreprise");
+            if ($statut === 'acceptee') {
+                $notifTitre = 'Candidature acceptée';
+                $notifMessage = "Bonne nouvelle ! Votre candidature pour l'offre « {$offreTitre} » chez {$entrepriseNom} a été acceptée. Le suivi de votre stage est désormais disponible.";
+                $notifType = 'succes';
+            } else {
+                $notifTitre = 'Candidature refusée';
+                $notifMessage = "Votre candidature pour l'offre « {$offreTitre} » chez {$entrepriseNom} a été refusée.";
+                $notifType = 'refus';
+            }
+
+            $insertNotif = $pdo->prepare(
+                'INSERT INTO Notification (utilisateur_id, candidature_id, titre, message, type, lu)
+                 VALUES (:uid, :cid, :titre, :message, :type, 0)'
+            );
+            $insertNotif->execute([
+                'uid' => (int) $candidature['etudiant_utilisateur_id'],
+                'cid' => $id,
+                'titre' => $notifTitre,
+                'message' => $notifMessage,
+                'type' => $notifType,
+            ]);
+            $notificationSent = true;
+        }
+
         $pdo->commit();
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -186,7 +247,11 @@ if ($method === 'PATCH') {
         errorResponse('Impossible de mettre à jour la candidature.', 500);
     }
 
-    jsonResponse(['data' => ['id' => $id, 'statut' => $statut]]);
+    jsonResponse(['data' => [
+        'id' => $id,
+        'statut' => $statut,
+        'notification_sent' => $notificationSent,
+    ]]);
 }
 
 requireMethod(['GET', 'POST', 'PATCH']);
