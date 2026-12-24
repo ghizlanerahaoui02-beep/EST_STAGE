@@ -7,7 +7,10 @@ import LoginPage from './pages/LoginPage.jsx'
 import OffersPage from './pages/OffersPage.jsx'
 import OfferDetailPage from './pages/OfferDetailPage.jsx'
 import StudentProfilePage from './pages/StudentProfilePage.jsx'
+import CompanyProfilePage from './pages/CompanyProfilePage.jsx'
+import CompanyOffersPage from './pages/CompanyOffersPage.jsx'
 import CandidaturesPage from './pages/CandidaturesPage.jsx'
+import NotificationsPage from './pages/NotificationsPage.jsx'
 import StagesPage from './pages/StagesPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import './App.css'
@@ -36,10 +39,34 @@ function App() {
                   }
                 />
                 <Route
+                  path="/entreprise/profil"
+                  element={
+                    <ProtectedRoute roles={['entreprise']}>
+                      <CompanyProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/entreprise/offres"
+                  element={
+                    <ProtectedRoute roles={['entreprise']}>
+                      <CompanyOffersPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/candidatures"
                   element={
                     <ProtectedRoute roles={['admin', 'etudiant', 'entreprise']}>
                       <CandidaturesPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/notifications"
+                  element={
+                    <ProtectedRoute roles={['admin', 'etudiant', 'entreprise']}>
+                      <NotificationsPage />
                     </ProtectedRoute>
                   }
                 />

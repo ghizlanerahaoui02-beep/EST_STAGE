@@ -15,8 +15,20 @@ export async function getOffer(id) {
   return api.get(`/offers/index.php?id=${encodeURIComponent(id)}`);
 }
 
+export async function getMyOffers(params = {}) {
+  return getOffers({ ...params, mine: '1' });
+}
+
 export async function createOffer(payload) {
   return api.post('/offers/index.php', payload);
+}
+
+export async function updateOffer(id, payload) {
+  return api.patch(`/offers/index.php?id=${encodeURIComponent(id)}`, payload);
+}
+
+export async function deleteOffer(id) {
+  return api.del(`/offers/index.php?id=${encodeURIComponent(id)}`);
 }
 
 export async function updateOfferStatus(id, statut) {
